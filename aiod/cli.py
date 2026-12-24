@@ -40,7 +40,6 @@ from .bootstrap import CONTAINER_PORT, ServerConfig
 from .config import Settings, persist_vllm_api_key, was_token_minted
 from .health import wait_until_ready
 from .hf import parse_repo_id
-from .sizing import QUANT_LABELS, size_any
 from .sizing import QUANT_LABELS, auto_context_for_offer, size_any
 from .vast import PricedOption, recommend_disk_gb
 
@@ -442,7 +441,12 @@ def spin(
     if context == "auto" and prof and prof.context is not None:
         context = str(prof.context)
     auto_context = context == "auto"
-    context = None if auto_context else int(context)
+    try:
+        context = None if auto_context else int(context)
+    except ValueError:
+        raise typer.BadParameter(
+            f"'{context}' is not a whole number of tokens or 'auto'.", param_hint="'--context'"
+        ) from None
     concurrency = concurrency if concurrency is not None else (prof.concurrency if prof else 4)
     max_p = (
         max_price if max_price is not None

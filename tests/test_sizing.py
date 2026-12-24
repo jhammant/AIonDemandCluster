@@ -108,3 +108,11 @@ def test_auto_context_clamps_to_cap_and_floor():
     # Huge box -> cap; box that can't even hold weights -> floor.
     assert auto_context_for_offer(2000.0, 342.7, "q4_0", num_gpus=4) == 262144
     assert auto_context_for_offer(350.0, 342.7, None, num_gpus=4) == 8192
+
+
+def test_auto_context_minimum_can_exceed_the_estimate():
+    # 14 GB of weights on a 24 GB card: the estimate is below the 8,192 minimum,
+    # and the minimum wins. So 'auto' is an estimate, not a promise that it fits.
+    estimate = context_for_vram(24.0 - 14.0 * 1.02 - 3.0)
+    assert 0 < estimate < 8192
+    assert auto_context_for_offer(24.0, 14.0) == 8192

@@ -51,29 +51,22 @@ remote box can stay a plain OpenAI-compatible server.
 
 ## Install
 
-> **Early release** — install from source for now. PyPI (`pipx install aiondemandcluster`)
-> is wired up and coming shortly.
-
 ```bash
-git clone https://github.com/jhammant/AIonDemandCluster.git
-cd AIonDemandCluster
-python -m venv .venv && source .venv/bin/activate
-pip install -e .
+pipx install aiondemandcluster
 ```
 
-Then run `aiod init` to set up your keys.
-
-<details>
-<summary>Once on PyPI (pipx / uv / pip)</summary>
+Or with [uv](https://docs.astral.sh/uv/) or plain pip:
 
 ```bash
-pipx install aiondemandcluster     # or: uv tool install aiondemandcluster  /  pip install aiondemandcluster
+uv tool install aiondemandcluster
+pip install aiondemandcluster        # inside a virtual environment
 ```
 
-</details>
+Then run `aiod init` to set up your keys. What changed in each version is in the
+[changelog](https://github.com/jhammant/AIonDemandCluster/blob/main/CHANGELOG.md).
 
 <details>
-<summary>Dev setup (tests + lint)</summary>
+<summary>Development set-up (from source, with tests + lint)</summary>
 
 ```bash
 git clone https://github.com/jhammant/AIonDemandCluster.git
@@ -88,11 +81,14 @@ pytest -q && ruff check aiod/
 ## Configure
 
 **Guided setup (recommended)** — opens the right pages, validates each key as you paste
-it, and writes `.env` for you:
+it, and saves them for you:
 
 ```bash
 aiod init
 ```
+
+Run it from a folder that has no `.env` of its own, so your keys go into the global file
+below and work from any directory.
 
 Check an existing setup any time:
 
@@ -100,21 +96,29 @@ Check an existing setup any time:
 aiod doctor
 ```
 
-**Or configure manually:**
+**Or configure manually** — export the keys, or put them in the global `.env`:
 
-```bash
-cp .env.example .env
-# then edit .env:
-#   VAST_API_KEY=...        (required)
-#   HF_TOKEN=...            (optional — gated models only)
-#   VLLM_API_KEY=           (optional — auto-generated per launch if blank)
-#   AIOD_TTL_HOURS=4        (teardown reminder window)
-#   AIOD_MAX_PRICE=6.0      (hard $/hr cap on offers)
+```ini
+# Linux: ~/.config/aiod/.env
+# macOS: ~/Library/Application Support/aiod/.env
+# (`aiod profile path` prints a file in the same folder)
+
+# Required
+VAST_API_KEY=...
+
+# Optional: gated models only
+HF_TOKEN=...
+
+# Optional: teardown reminder window, and a hard $/hr cap on offers
+AIOD_TTL_HOURS=4
+AIOD_MAX_PRICE=6.0
 ```
 
-`.env` is gitignored — secrets never reach the public repo. Keys are read from (in
-order) **environment variables → project `.env` → global `~/.config/aiod/.env`**, so a
-global install (`pipx install` / `uv tool install`) finds your keys from any directory.
+`VLLM_API_KEY`, the token that protects your endpoint, is generated if you leave it out.
+
+Environment variables win over the file. Running from a source checkout, you can use a
+`.env` in the checkout instead (`cp .env.example .env`): it is gitignored and wins over the
+global file.
 
 ---
 
@@ -234,7 +238,7 @@ aiod spin --profile my-glm             # launch it (any flag still overrides)
 aiod profile path                      # the YAML file you can hand-edit
 ```
 
-Profiles live in `~/.config/aiod/profiles.yaml` — adding a new one is just a YAML block.
+Profiles live in `profiles.yaml` beside your global `.env` — adding a new one is just a YAML block.
 Built-in starters: `coder-7b` (cheap test), `coder-32b`, `qwen3-coder-30b`, `glm-4.6`.
 
 ### Auto spin-up (on-demand) — the proxy
